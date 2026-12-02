@@ -38,7 +38,7 @@ def al_dia(nombre):
 for _m in ("ui", "hoja_google", "oferta_mg", "boletin_mg", "oferta_guardada"):
     al_dia(_m)
 
-st.set_page_config(page_title="MG Colima", page_icon="🛡️", layout="wide")
+st.set_page_config(page_title="Mejor Oferta", page_icon="🛡️", layout="wide")
 
 
 def acceso_permitido():
