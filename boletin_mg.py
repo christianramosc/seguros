@@ -71,6 +71,22 @@ def _anio(s):
     return None
 
 
+def _anios(s):
+    """Años de una celda MY que puede traer varios («*6202 & 5202», «2025 y 2026») → {2025, 2026}."""
+    anios = set()
+    for parte in re.split(r"[&,*]|\by\b|\bY\b", str(s or "")):
+        fichas = parte.split()
+        # texto girado: un dígito por renglón («6\n2\n0\n2»); si no, cada palabra es un año («6202 7202»)
+        for x in ([parte] if all(len(f) == 1 for f in fichas) else fichas):
+            if _anio(x):
+                anios.add(_anio(x))
+    return anios or ({_anio(s)} if _anio(s) else set())
+
+
+def _txt_anios(s):
+    return " y ".join(str(a) for a in sorted(_anios(s))) or "—"
+
+
 def _plazos(s):
     """«12» → [12] · «24 a 36» → [24, 36] · «12 a 60» → [12, 24, 36, 48, 60]."""
     nums = [int(n) for n in re.findall(r"\d+", str(s or ""))]
@@ -305,7 +321,7 @@ def leer_boletin(datos, nombre=""):
                 # tasa baja: 12, 24, 36, 48, 60. Si viene «72» en lugar de 60 es errata del boletín
                 if 72 in ps and 60 not in ps and ps[-2:] == [48, 72]:
                     b["tasas"][60] = b["tasas"].pop(72)
-                    avisos.append(f"Tasa baja {_txt(b['modelo'])} {_anio(b['my'])} "
+                    avisos.append(f"Tasa baja {_txt(b['modelo'])} {_txt_anios(b['my'])} "
                                   f"«{_txt(str(b['oferta']).splitlines()[-1])}»: el boletín dice 72 meses después de "
                                   f"48 (falta 60); se tomó como 60 meses ({b['tasas'][60]:.2f}%).")
             elif "LANZAMIENTO" in of:
@@ -413,7 +429,7 @@ def leer_boletin(datos, nombre=""):
     candidatos = {}
     for nombre, v in vehiculos.items():
         for b in tasa_baja:
-            if _anio(b["my"]) != v["_anio"]:
+            if v["_anio"] not in _anios(b["my"]):
                 continue
             mb, mv = _modelo(b["modelo"]), v["_modelo"]
             if not (mb == mv or mb.startswith(mv) or mv.startswith(mb)):
@@ -458,7 +474,7 @@ def leer_boletin(datos, nombre=""):
             avisos.append(f"{nombre}: tiene bono pero no le encontré tasa baja.")
     for b in tasa_baja:
         if not b["usado"]:
-            avisos.append(f"Tasa baja sin auto en la tabla de bonos: {_txt(b['modelo'])} {_anio(b['my'])} "
+            avisos.append(f"Tasa baja sin auto en la tabla de bonos: {_txt(b['modelo'])} {_txt_anios(b['my'])} "
                           f"{b['version']} ({_pct(b['cxa']) or 0:g}% CXA).")
 
     # ---------------------------------------------------------------- lanzamiento
